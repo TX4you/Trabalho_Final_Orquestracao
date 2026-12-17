@@ -1,0 +1,29 @@
+# Controle de versão e segredos
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+# Enunciado original, relatórios internos e evidências
+TRABALHO_FINAL_ORQUESTRACAO.pdf
+docs/
+evidencias/
+*.log
+
+# Ambiente Python e testes
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+tests/
+
+# IDEs e SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+

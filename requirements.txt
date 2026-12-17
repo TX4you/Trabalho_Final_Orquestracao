@@ -1,0 +1,12 @@
+# BrasilData — Dependências Python 3.12 (versões aprovadas na DEV 01)
+prefect==3.2.15
+asyncpg==0.30.0
+pandas==2.2.3
+requests==2.32.3
+SQLAlchemy==2.0.38
+psycopg[binary]==3.2.6
+streamlit==1.43.2
+plotly==6.0.0
+python-dotenv==1.0.1
+tzdata==2025.1
+

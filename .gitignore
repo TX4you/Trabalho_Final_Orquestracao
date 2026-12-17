@@ -1,0 +1,39 @@
+# Ambiente local e segredos (nunca versionar .env; manter .env.example)
+.env
+.env.local
+.env.*.local
+
+# Enunciado original (não versionar)
+TRABALHO_FINAL_ORQUESTRACAO.pdf
+
+# Relatórios internos e evidências brutas
+docs/relatorios/
+evidencias/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+
+# IDEs e SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Manter explicitamente dados históricos reais OFFLINE versionáveis
+!data/offline/
+!data/offline/*.json
+

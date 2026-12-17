@@ -1,0 +1,145 @@
+# =============================================================================
+# BrasilData — Docker Compose (Exatamente 4 serviços)
+# Uso em QA: docker compose up --build
+# =============================================================================
+
+services:
+  postgres:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-brasildata}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-brasildata_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-brasildata}
+      TZ: ${TZ:-America/Sao_Paulo}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-brasildata} -d ${POSTGRES_DB:-brasildata}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  prefect-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["prefect", "server", "start", "--host", "0.0.0.0", "--port", "4200"]
+    ports:
+      - "127.0.0.1:${PREFECT_PORT:-4200}:4200"
+    environment:
+      PREFECT_API_DATABASE_CONNECTION_URL: postgresql+asyncpg://${POSTGRES_USER:-brasildata}:${POSTGRES_PASSWORD:-brasildata_dev}@postgres:5432/${POSTGRES_PREFECT_DB:-prefect}
+      PREFECT_SERVER_API_HOST: "0.0.0.0"
+      PREFECT_SERVER_API_PORT: "4200"
+      PREFECT_UI_API_URL: http://localhost:${PREFECT_PORT:-4200}/api
+      TZ: ${TZ:-America/Sao_Paulo}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health', timeout=5)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 25s
+
+  pipeline-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["python", "-m", "brasildata.flows.medallion_flow"]
+    volumes:
+      - ./data/offline:/app/data/offline
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-brasildata}
+      POSTGRES_PREFECT_DB: ${POSTGRES_PREFECT_DB:-prefect}
+      POSTGRES_USER: ${POSTGRES_USER:-brasildata}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-brasildata_dev}
+      PREFECT_API_URL: http://prefect-server:4200/api
+      EXECUTION_MODE: ${EXECUTION_MODE:-LIVE}
+      LOOKBACK_MONTHS: ${LOOKBACK_MONTHS:-12}
+      RUN_ON_STARTUP: ${RUN_ON_STARTUP:-true}
+      SCHEDULE_CRON: ${SCHEDULE_CRON:-0 19 * * *}
+      TZ: ${TZ:-America/Sao_Paulo}
+      BCB_SGS_BASE_URL: ${BCB_SGS_BASE_URL:-https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados}
+      BCB_HTTP_CONNECT_TIMEOUT: ${BCB_HTTP_CONNECT_TIMEOUT:-10}
+      BCB_HTTP_READ_TIMEOUT: ${BCB_HTTP_READ_TIMEOUT:-30}
+      BCB_HTTP_MAX_RETRIES: ${BCB_HTTP_MAX_RETRIES:-3}
+      BCB_HTTP_BACKOFF_BASE: ${BCB_HTTP_BACKOFF_BASE:-2.0}
+      BCB_HTTP_MAX_RETRY_AFTER: ${BCB_HTTP_MAX_RETRY_AFTER:-60}
+      BCB_HTTP_SERIES_DELAY: ${BCB_HTTP_SERIES_DELAY:-0.5}
+      OFFLINE_SAMPLE_PATH: ${OFFLINE_SAMPLE_PATH:-data/offline/bcb_sgs_sample.json}
+      OFFLINE_MANIFEST_PATH: ${OFFLINE_MANIFEST_PATH:-data/offline/manifest.json}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prefect-server:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os, urllib.request; from pathlib import Path; p = Path('/tmp/brasildata_runner.ready'); assert p.exists(); pid = int(p.read_text().strip()); os.kill(pid, 0); urllib.request.urlopen('http://prefect-server:4200/api/health', timeout=5)",
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command:
+      [
+        "streamlit",
+        "run",
+        "src/brasildata/dashboard/app.py",
+        "--server.port=8501",
+        "--server.address=0.0.0.0",
+        "--server.headless=true",
+        "--browser.gatherUsageStats=false",
+      ]
+    ports:
+      - "127.0.0.1:${STREAMLIT_PORT:-8501}:8501"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-brasildata}
+      POSTGRES_USER: ${POSTGRES_USER:-brasildata}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-brasildata_dev}
+      TZ: ${TZ:-America/Sao_Paulo}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=5)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  postgres_data:
+
