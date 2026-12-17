@@ -11,7 +11,7 @@ docs/
 evidencias/
 *.log
 
-# Ambiente Python e testes
+# Ambiente Python
 __pycache__/
 *.py[cod]
 .venv/
@@ -19,7 +19,6 @@ venv/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-tests/
 
 # IDEs e SO
 .vscode/

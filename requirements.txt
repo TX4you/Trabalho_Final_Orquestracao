@@ -1,12 +1,28 @@
-# BrasilData — Dependências Python 3.12 (versões aprovadas na DEV 01)
+# BrasilData — Dependências Python 3.12
+
+# Orquestração
 prefect==3.2.15
+
+# Compatibilidade do Prefect 3.2.15
+fastapi==0.115.12
+pydantic==2.10.6
+pydantic-settings==2.8.1
+uvicorn==0.34.0
+importlib-metadata==8.6.1
+
+# Banco de dados
 asyncpg==0.30.0
-pandas==2.2.3
-requests==2.32.3
 SQLAlchemy==2.0.38
 psycopg[binary]==3.2.6
+
+# Processamento e ingestão
+pandas==2.2.3
+requests==2.32.3
+
+# Dashboard
 streamlit==1.43.2
 plotly==6.0.0
+
+# Configuração
 python-dotenv==1.0.1
 tzdata==2025.1
-
